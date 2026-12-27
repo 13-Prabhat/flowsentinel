@@ -1,0 +1,54 @@
+# FlowSentinel Isolated Docker Attack Lab
+# Reference: SRS v1.0 Section 5.13 (FR-LAB-01, FR-LAB-03) & NFR-ETH-02
+#
+# Network `lab_internal` uses `internal: true` so containers have NO route to the internet
+# or host LAN. Attack tooling is strictly confined to this isolated bridge.
+
+services:
+  victim:
+    image: python:3.12-slim
+    container_name: flowsentinel-lab-victim
+    hostname: victim
+    command: >
+      sh -c "python -m http.server 8080 --bind 0.0.0.0"
+    networks:
+      lab_internal:
+        ipv4_address: 10.0.0.20
+
+  attacker:
+    image: kalilinux/kali-rolling
+    container_name: flowsentinel-lab-attacker
+    hostname: attacker
+    tty: true
+    stdin_open: true
+    depends_on:
+      - victim
+    networks:
+      lab_internal:
+        ipv4_address: 10.0.0.5
+    volumes:
+      - ./scripts:/opt/lab/scripts:ro
+      - ./captures:/opt/lab/captures
+
+  sniffer:
+    image: nicolaka/netshoot
+    container_name: flowsentinel-lab-sniffer
+    network_mode: "service:victim"
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    depends_on:
+      - victim
+    volumes:
+      - ./captures:/captures
+    command: >
+      tcpdump -i eth0 -w /captures/lab_capture.pcap ip
+
+networks:
+  lab_internal:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.0.0.0/24
+          gateway: 10.0.0.1
