@@ -1,10 +1,3 @@
-"""Hybrid detection engine combining rule detectors and machine learning scoring.
-
-Reference: FlowSentinel SRS v1.0 Section 5.5 (FR-DET-07), Section 5.6 (FR-ML-08, FR-ML-09,
-FR-ML-10), Section 5.7 (FR-EXP-01, FR-EXP-03), Section 5.8 (FR-ALR-01, FR-ALR-02),
-and Appendix C (Sample Payloads).
-"""
-
 from __future__ import annotations
 
 from collections.abc import Sequence

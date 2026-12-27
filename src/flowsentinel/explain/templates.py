@@ -1,9 +1,3 @@
-"""Explainability and human-readable reason templates for FlowSentinel.
-
-Reference: FlowSentinel SRS v1.0 Section 5.7 (FR-EXP-01, FR-EXP-02, FR-EXP-04),
-Section 8.6 (NFR-USE-03), and Appendix C (Sample Alert Reasons).
-"""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
