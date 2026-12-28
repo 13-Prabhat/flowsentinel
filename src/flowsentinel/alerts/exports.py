@@ -57,6 +57,8 @@ def alert_to_ecs(alert: Alert) -> dict[str, Any]:
     }
     if alert.dst_port is not None:
         doc["destination"]["port"] = int(alert.dst_port)
+    if alert.protocol:
+        doc["network"] = {"transport": alert.protocol.lower()}
     return doc
 
 
