@@ -17,10 +17,10 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev,capture]"
       - name: Lint
         run: ruff check .
       - name: Format check
         run: ruff format --check .
-      - name: Test
-        run: pytest -q
+      - name: Test with coverage
+        run: pytest -q --cov=flowsentinel --cov-fail-under=80
