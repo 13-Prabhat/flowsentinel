@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlowSentinel NIDS Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #283548;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --low: #22c55e;
+      --medium: #eab308;
+      --high: #f97316;
+      --critical: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-width: 1024px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+    .controls { display: flex; gap: 12px; align-items: center; font-size: 0.875rem; }
+    .controls input, .controls select, .controls button {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.875rem;
+    }
+    .controls button { cursor: pointer; background: #0284c7; border-color: #0284c7; }
+    .controls button:hover, .controls button:focus-visible { background: #0369a1; outline: 2px solid var(--accent); }
+    main { padding: 20px 24px; display: grid; gap: 20px; }
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .tile-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; }
+    .tile-value { font-size: 1.75rem; font-weight: 700; margin-top: 4px; }
+    .panels-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      overflow: hidden;
+    }
+    .card h2 { margin: 0 0 12px 0; font-size: 1rem; font-weight: 600; }
+    .filter-bar { display: flex; gap: 12px; margin-bottom: 12px; align-items: center; }
+    .filter-bar select {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover, tbody tr:focus-visible, tbody tr.selected {
+      background: var(--surface-alt);
+      outline: none;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #0f172a;
+    }
+    .sev-low { background: var(--low); }
+    .sev-medium { background: var(--medium); }
+    .sev-high { background: var(--high); }
+    .sev-critical { background: var(--critical); color: #ffffff; }
+    .reason-list { margin: 8px 0; padding-left: 18px; }
+    .reason-list li { margin-bottom: 6px; }
+    .kv-grid { display: grid; grid-template-columns: 120px 1fr; gap: 6px 10px; font-size: 0.875rem; }
+    .kv-key { color: var(--muted); }
+    .chart-box { width: 100%; min-height: 150px; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>FlowSentinel Explainable NIDS</h1>
+    <div class="controls">
+      <label for="token-input">API Token:</label>
+      <input id="token-input" type="password" placeholder="Optional bearer token" />
+      <label for="refresh-select">Refresh:</label>
+      <select id="refresh-select">
+        <option value="5000" selected>5 s</option>
+        <option value="10000">10 s</option>
+        <option value="30000">30 s</option>
+        <option value="0">Paused</option>
+      </select>
+      <button id="refresh-btn" type="button">Refresh Now</button>
+      <span id="status-text" class="muted" aria-live="polite">Connecting...</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Region 1: Summary Tiles -->
+    <section class="tiles" aria-label="Sensor Summary">
+      <div class="tile">
+        <div class="tile-label">Packets Read</div>
+        <div class="tile-value" id="stat-packets">0</div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Active Flows</div>
+        <div class="tile-value" id="stat-flows">0</div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Total Alerts</div>
+        <div class="tile-value" id="stat-alerts">0</div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Packets Dropped</div>
+        <div class="tile-value" id="stat-dropped">0</div>
+      </div>
+    </section>
+
+    <!-- Region 2 & 4: Alert Table + Detail Panel -->
+    <section class="panels-row">
+      <div class="card">
+        <h2>Live Alerts (Newest First)</h2>
+        <div class="filter-bar">
+          <label for="filter-severity">Severity:</label>
+          <select id="filter-severity">
+            <option value="">All</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+          <label for="filter-type">Type:</label>
+          <select id="filter-type">
+            <option value="">All</option>
+            <option value="port_scan">port_scan</option>
+            <option value="syn_flood">syn_flood</option>
+            <option value="brute_force">brute_force</option>
+            <option value="host_sweep">host_sweep</option>
+            <option value="ml_attack">ml_attack</option>
+            <option value="ml_anomaly">ml_anomaly</option>
+          </select>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Time (UTC)</th>
+              <th>Type</th>
+              <th>Severity</th>
+              <th>Source IP</th>
+              <th>Target</th>
+              <th>Detector</th>
+              <th>Suppressed</th>
+            </tr>
+          </thead>
+          <tbody id="alerts-tbody">
+            <tr><td colspan="7" class="muted">No alerts recorded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <aside class="card" aria-label="Alert Details">
+        <h2>Alert Triage Detail</h2>
+        <div id="detail-panel" class="muted">
+          Select an alert row (click or press Enter/Space) to inspect plain-language reasons and flow metadata.
+        </div>
+      </aside>
+    </section>
+
+    <!-- Region 3: Alerts Over Time Chart & Top Talkers -->
+    <section class="panels-row">
+      <div class="card">
+        <h2>Alerts by Type</h2>
+        <div id="chart-container" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <h2>Top Source Hosts (by Alerts)</h2>
+        <table>
+          <thead>
+            <tr><th>Source IP</th><th>Alerts</th></tr>
+          </thead>
+          <tbody id="top-talkers-tbody">
+            <tr><td colspan="2" class="muted">No active talkers.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
