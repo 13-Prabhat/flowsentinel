@@ -79,9 +79,7 @@ def test_core_scapy_isolation_and_acyclic_imports():
                         deps.add(alias.name)
             elif isinstance(node, ast.ImportFrom) and node.module:
                 if node.module == "scapy" or node.module.startswith("scapy."):
-                    assert "capture" in rel_parts, (
-                        f"Scapy imported outside capture/: {file_path}"
-                    )
+                    assert "capture" in rel_parts, f"Scapy imported outside capture/: {file_path}"
                 if node.module.startswith("flowsentinel."):
                     deps.add(node.module)
         graph[mod_name] = deps

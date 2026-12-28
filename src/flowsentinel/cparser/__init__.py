@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 _cpp_mod: Any = None
 try:
     from . import _cparser as _loaded_cpp  # type: ignore[attr-defined]
+
     _cpp_mod = _loaded_cpp
 except ImportError:
     _cpp_mod = None
