@@ -1,5 +1,4 @@
 """Unit tests for Elastic Common Schema (ECS) alert export and C++/Python parser wrapper.
-
 Verifies: FR-ALR-07, FR-PAR-11, NFR-PRT-03, NFR-PRT-05.
 """
 
@@ -32,6 +31,7 @@ def test_alert_to_ecs_mapping_and_jsonl_export(tmp_path):
         reasons=["unique destination ports = 100 (threshold >= 50) in 10 s"],
         suppressed_count=12,
     )
+
     ecs = alert_to_ecs(alert)
     assert ecs["@timestamp"] == "2027-01-05T10:15:32.418Z"
     assert ecs["ecs"]["version"] == ECS_VERSION
@@ -60,6 +60,7 @@ def test_cparser_fallback_parity_with_python_parser():
     pkt_fast = parse_frame_fast(raw_tcp, timestamp=12.5)
     pkt_py = parse_frame(raw_tcp, timestamp=12.5)
     assert pkt_fast == pkt_py
+
     # Non-IPv4 ARP frame returns None identically
     arp_frame = b"\xff\xff\xff\xff\xff\xff\x02\x00\x00\x00\x00\x01\x08\x06" + b"\x00" * 46
     assert parse_frame_fast(arp_frame, timestamp=1.0) is None
