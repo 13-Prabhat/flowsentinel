@@ -15,7 +15,6 @@ SEVERITY_TO_NUMERIC: Final[dict[str, int]] = {
     "critical": 99,
 }
 
-
 def alert_to_ecs(alert: Alert) -> dict[str, Any]:
     """Map a FlowSentinel Alert instance to an Elastic Common Schema (ECS) document (FR-ALR-07)."""
     sev_lower = alert.severity.lower()
